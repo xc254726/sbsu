@@ -163,44 +163,7 @@ class MainActivity : ComponentActivity() {
                 KernelSUTheme {
                     when (val state = startupState.collectAsStateWithLifecycle().value) {
                         is StartupState.Failed -> StartupFailureContent(state.message)
-                        else -> {
-                            val ctx = this@MainActivity
-                            var gate by remember { mutableStateOf(GateState.CHECKING) }
-                            var startKey by remember { mutableStateOf("") }
-                            var startPayUrl by remember { mutableStateOf<String?>(null) }
-
-                            LaunchedEffect(Unit) {
-                                val stored = License.storedKey(ctx).orEmpty()
-                                startKey = stored
-                                gate = if (stored.isNotBlank()) {
-                                    when (val r = License.verifyKey(ctx, stored)) {
-                                        is VerifyResult.Valid, is VerifyResult.NetworkError -> GateState.OK
-                                        is VerifyResult.NeedPay -> {
-                                            startPayUrl = r.url
-                                            GateState.NEED_ACTIVATION
-                                        }
-                                        else -> GateState.NEED_ACTIVATION
-                                    }
-                                } else {
-                                    GateState.NEED_ACTIVATION
-                                }
-                            }
-
-                            when (gate) {
-                                GateState.OK -> NavContainer(settingsViewModel, intentChannel)
-                                GateState.CHECKING -> LoadingScreen()
-                                GateState.NEED_ACTIVATION -> ActivationScreen(
-                                    initialKey = startKey,
-                                    initialPayUrl = startPayUrl,
-                                    onActivate = { input, remember ->
-                                        License.activate(ctx, input, remember)
-                                    },
-                                    onPoll = { k -> License.verifyKey(ctx, k) },
-                                    onDone = { gate = GateState.OK },
-                                )
-                            }
-
-                        }
+                        else -> NavContainer(settingsViewModel, intentChannel)
                     }
                 }
             }
